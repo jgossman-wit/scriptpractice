@@ -1,0 +1,167 @@
+function onOpen() {
+ const ui = SpreadsheetApp.getUi();
+ ui.createMenu('Service Letters')
+   .addItem('2026 Property Service Agreement', 'createPropertyServiceAgreement')
+   .addItem('Winter Service Letter', 'createWinterServiceLetter')
+   .addToUi();
+}
+
+
+function createPropertyServiceAgreement() {
+ const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('2026');
+ const rows = sheet.getDataRange().getValues();
+
+
+ const logoUrl = 'https://qualityislandlandscaping.com/wp-content/uploads/2023/02/cropped-cropped-300x245.png';
+ const parentFolderId = '18CSyz5kJJMBQAo_MybP7qpb4I3poqi32'; // Parent folder for new client folders
+  // Log to ensure the parent folder exists
+ const parentFolder = DriveApp.getFolderById(parentFolderId);
+ Logger.log(`Parent folder: ${parentFolder.getName()}`);
+
+
+ rows.forEach(function (row, index) {
+   if (index === 0) return; // Skip header row
+   if (row[49]) return;     // Skip if column 50 (PDF URL) already has a URL
+
+
+   // Get client information
+   const clientName = row[0];
+   const recipientEmail = row[9];  // Column J (10th column, 0-based index 9)
+
+
+   if (!clientName || !recipientEmail) return; // Skip if client name or email is missing
+
+
+   try {
+     Logger.log(`Processing client: ${clientName}`);
+
+
+     // Create a new client folder in the parent folder
+     const folderName = `${clientName} - 2026 Service Agreements`;
+     Logger.log(`Creating folder: ${folderName}`);
+     const clientFolder = parentFolder.createFolder(folderName);
+
+
+     // Log the created folder ID
+     Logger.log(`Created folder: ${clientFolder.getId()} - ${clientFolder.getName()}`);
+
+
+     // Copy the template document
+     const googleDocTemplate = DriveApp.getFileById('1hiFnlPuLNeNHPQWSzchQMGcvODjHSw2sbI5mkVTL9Ic');
+     const copy = googleDocTemplate.makeCopy(`2026 Property Service Agreement - ${clientName}`, clientFolder);
+     const doc = DocumentApp.openById(copy.getId());
+     const body = doc.getBody();
+
+
+     // Replace placeholders with actual values
+      body.replaceText('{{Name}}', row[0]);
+      body.replaceText('{{Property Serviced Street Address}}', row[2]);
+      body.replaceText('{{Property Serviced City, State, Zip}}', row[3]);
+      body.replaceText('{{Bill To Name}}', row[4]);
+      body.replaceText('{{Bill To Street Address}}', row[5]);
+      body.replaceText('{{Bill To City, State, Zip}}', row[6]);
+      body.replaceText('{{Phone #}}', row[8]);
+      body.replaceText('{{Email}}', row[9]);
+      body.replaceText('{{Weekly Maint. Qty.}}', row[10]);
+      body.replaceText('{{Weekly Maint. Rate}}', row[11]);
+      body.replaceText('{{Weekly Maint. Total}}', row[12]);
+      body.replaceText('{{Spring Clean-up}}', row[13]);
+      body.replaceText('{{Mulch Yards}}', row[14]);
+      body.replaceText('{{Mulch Color}}', row[15]);
+      body.replaceText('{{Mulch Total}}', row[16]);
+      body.replaceText('{{Spring Gutter Cleaning}}', row[17]);
+      body.replaceText('{{Midsummer Clean-up}}', row[18]);
+      body.replaceText('{{Aerating and Overseeding}}', row[19]);
+      body.replaceText('{{Leaf Maint. Qty.}}', row[20]);
+      body.replaceText('{{Leaf Maint. Rate}}', row[21]);
+      body.replaceText('{{Leaf Maint. Total}}', row[22]);
+      body.replaceText('{{Fall Gutters}}', row[23]);
+      body.replaceText('{{Fall Clean-up}}', row[24]);
+      body.replaceText('{{Sprinkler System Service}}', row[25]);
+      body.replaceText('{{Lawn Treatment Program}}', row[26]);
+      body.replaceText('{{Lawn Fungicide}}', row[27]);
+      body.replaceText('{{Insect Spray Qty.}}', row[28]);
+      body.replaceText('{{Insect Spray Rate}}', row[29]);
+      body.replaceText('{{Insect Spray Total}}', row[30]);
+      body.replaceText('{{Driveway Sealing}}', row[31]);
+      body.replaceText('{{Other Services Total}}', row[32]);
+      body.replaceText('{{Subtotal}}', row[33]);
+      body.replaceText('{{Monthly Payment Before tax}}', row[34]);
+      body.replaceText('{{Monthly Payment After Tax}}', row[35]);
+      body.replaceText('{{Start Month}}', row[36]);
+      body.replaceText('{{End Month}}', row[37]);
+      body.replaceText('{{10% Discount Amount}}', row[38]);
+      body.replaceText('{{Total}}', row[41]);
+
+
+     doc.saveAndClose();
+     Logger.log(`Document saved for ${clientName}`);
+
+
+     // Convert the document to PDF and save it in the new client folder
+     const pdfBlob = copy.getAs('application/pdf');
+     const pdfFile = clientFolder.createFile(pdfBlob.setName(`2026 Service Agreement - ${clientName}.pdf`));
+
+
+     // Log the file creation
+     Logger.log(`PDF file created: ${pdfFile.getId()} - ${pdfFile.getName()}`);
+
+
+     // Get the URL of the created PDF file
+     const pdfUrl = pdfFile.getUrl();
+     Logger.log(`PDF URL: ${pdfUrl}`);
+
+
+     // Send the email with the PDF as an attachment and the company logo in the body
+     const subject = `2026 Landscaping Services `;
+     const bodyHtml = `
+       <div style="font-family: Arial, sans-serif;">
+         <div style="text-align: center; margin-bottom: 20px;">
+           <img src="${logoUrl}" alt="Company Logo" style="width: 200px;">
+         </div>
+         <p>Dear ${clientName},</p>
+         <p>Hope all is well!,</p>
+         <p>Attached, please find your 2026 Property Service Agreement with a full price breakdown of the typical services we provide on a regular basis. Let us know what services you would like us to plan for this coming season. We are happy to do as little or as much work as you would like! Please get back to us at your convenience so we can finalize plans for this season and add you to our work lists. If you are also considering other projects and you need an estimate just let us know, John will be happy to stop by!</p>
+
+
+         <p><strong>***Also, once again we are giving all of our existing customers the option to lock in last year's prices if you sign up before the end of January!!! You also have the option to split payments up over 12 months to keep monthly payments as low as possible! </p></strong><br>
+         <p>Sincerely, </p>
+         <p>Quality Island Landscaping</>
+       </div>
+     `;
+
+
+     MailApp.sendEmail({
+       to: recipientEmail,
+       subject: subject,
+       htmlBody: bodyHtml,
+       attachments: [pdfFile],
+     });
+
+
+     Logger.log(`Email sent to ${recipientEmail}`);
+
+
+     // Mark the email as sent in column AT (48th column, index 47)
+     sheet.getRange(index + 1, 48).setValue('Email Sent');
+
+
+     // Update the Property Service Agreement Letter Link (column AV)
+     sheet.getRange(index + 1, 50).setValue(pdfUrl);  // Column AV is 50th (index 49)
+
+
+     // Optional: Delete the temporary Google Doc
+     DriveApp.getFileById(copy.getId()).setTrashed(true);
+
+
+   } catch (e) {
+     Logger.log(`Error processing for client ${clientName}: ${e.message}`);
+   }
+ });
+
+
+ Logger.log('Service agreements created, client folders generated, and emails sent.');
+}
+
+
+
